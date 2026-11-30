@@ -21,11 +21,11 @@
     "gitMain": {
       "flake": false,
       "locked": {
-        "lastModified": 1795636662,
-        "narHash": "sha256-6vU5dCQhBGHsHTYBJEE1OOkyx1bVII7s8D7q4c4ojl0=",
+        "lastModified": 1795980777,
+        "narHash": "sha256-QHi91VuxGNsDpBWGb9q1CulVZnw7h1fAzTS5+uq4ako=",
         "owner": "gitster",
         "repo": "git",
-        "rev": "acba8bf9753134d9bde89f94369f775838a8c5fe",
+        "rev": "86e79b2795e3ce3b0ad7685edd368574b0c8b9f2",
         "type": "github"
       },
       "original": {
@@ -54,11 +54,11 @@
     "gitNext": {
       "flake": false,
       "locked": {
-        "lastModified": 1795889990,
-        "narHash": "sha256-5VjGF9q7bEtA+JQ5SJrx9kBVr2yfiynNzHRIQH4pmqY=",
+        "lastModified": 1795980864,
+        "narHash": "sha256-T24XMlYH3KM7BSqltK3zJF7HMfwF8O4jys+YnDR2Xio=",
         "owner": "gitster",
         "repo": "git",
-        "rev": "01c120a47e8068cc06abab5a43914c307971953d",
+        "rev": "2ec0ab4260687aa443a3083a0d9a2ab4877baba2",
         "type": "github"
       },
       "original": {
