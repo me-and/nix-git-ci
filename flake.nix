@@ -145,11 +145,9 @@
                         in
                         pkgs.runCommand "maint-version" { } ''
                           src_dir=${lib.escapeShellArg finalAttrs.src}
-                          src_version="$("$src_dir"/GIT-VERSION-GEN "$src_dir" --format=@GIT_MAJOR_VERSION@.@GIT_MINOR_VERSION@)"
+                          src_version="$("$src_dir"/GIT-VERSION-GEN "$src_dir" --format=@GIT_MAJOR_VERSION@.@GIT_MINOR_VERSION@ | tee "$out")"
 
-                          if [[ "$src_version" = ${lib.escapeShellArg nixpkgsGitVersion} ]]; then
-                            touch "$out"
-                          else
+                          if [[ "$src_version" != ${lib.escapeShellArg nixpkgsGitVersion} ]]; then
                             echo "git maintenance version mismatch"
                             echo "nixpkgs has "${lib.escapeShellArg nixpkgsGitVersion}
                             echo "git maintenance branch has $src_version"
