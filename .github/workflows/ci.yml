@@ -158,35 +158,16 @@ jobs:
         timeout-minutes: 345
         env:
           NIX_SYSTEM: ${{ matrix.system }}
+          CACHE_TARGET: ${{ vars.NIX_CACHE_TARGET }}
         run: |
-          mkdir -p results
-          nix eval --json --apply builtins.attrNames ".#checks.$NIX_SYSTEM" |
-              jq --raw-output '.[] | ".#checks.\($ENV.NIX_SYSTEM).\(.)"' |
-              nix build --stdin --out-link results/result --keep-going
+          system="$(nix eval --raw --impure --expr builtins.currentSystem)"
 
-      - name: Cache build results
-        if: always()
-        env:
-          CACHE_TARGETS: ${{ vars.NIX_CACHE_TARGETS }}
-        run: |
-          if [[ ! -e results ]]; then
-              # Results directroy wasn't even created, so quit now.
-              exit 0
-          elif ! command -v nix >/dev/null; then
-              # Nix failed to install, so quit now
-              exit 0
+          extra_args=()
+          if [[ -n "$CACHE_TARGET" ]]; then
+              extra_args+=(--copy-to "$CACHE_TARGET")
           fi
 
-          ls -Al results
-
-          mapfile -d '' -t build_results < <(find results -type l -printf '%l\0')
-          wait "$!" # Check return code from `find`
-
-          if (( ${#build_results[*]} == 0 )); then
-              # Nothing to upload
-              exit 0
-          fi
-
-          for t in $DEPLOY_TARGETS; do
-              nix copy --to "$t" "${build_results[@]}"
-          done
+          nix run --inputs-from . nixpkgs#nix-fast-build -- \
+              --flake .#checks."$system" \
+              --skip-cached \
+              "${extra_args[@]}"
