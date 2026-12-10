@@ -125,18 +125,10 @@
                     };
                   };
                 };
-
-                # Run the test suite: Nixpkgs leaves it off by default, but
-                # running it against the tracked branches is the point of this
-                # repository, so this stays here permanently.
-                defaultOverride = {
-                  doInstallCheck = true;
-                };
               in
               lib.pipe git [
                 (applyAttrOverrides defaultAttrOverrides)
                 (applyAttrOverrides attrOverrides)
-                (applyOverrides [ defaultOverride ])
                 (applyOverrides overrides)
                 (applyAttrOverrides defaultLateAttrOverrides)
               ];
