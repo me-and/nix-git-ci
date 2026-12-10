@@ -35,8 +35,9 @@
       {
         legacyPackages =
           let
-            applyOverrides = lib.foldl' (drv: override: drv.override override);
-            applyAttrOverrides = lib.foldl' (drv: override: drv.overrideAttrs override);
+            applyOverrides = overrides: pkg: lib.foldl' (drv: override: drv.override override) pkg overrides;
+            applyAttrOverrides =
+              overrides: pkg: lib.foldl' (drv: override: drv.overrideAttrs override) pkg overrides;
 
             patchGit =
               name: src:
@@ -125,10 +126,10 @@
                 };
               in
               lib.pipe git [
-                (lib.flip applyAttrOverrides defaultAttrOverrides)
-                (lib.flip applyAttrOverrides attrOverrides)
-                (lib.flip applyOverrides [ defaultOverride ])
-                (lib.flip applyOverrides overrides)
+                (applyAttrOverrides defaultAttrOverrides)
+                (applyAttrOverrides attrOverrides)
+                (applyOverrides [ defaultOverride ])
+                (applyOverrides overrides)
               ];
 
             gitSourcePatchers =
