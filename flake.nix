@@ -58,22 +58,6 @@
                   # repository's per-branch builds.
                   addName = prevAttrs: { pname = "${prevAttrs.pname}-${name}@${src.shortRev}"; };
 
-                  # The passthru tests are either (a) just building the package
-                  # as we already do, or (b) built using Nixpkgs' base Git
-                  # package rather than the one we're creating, so aren't
-                  # testing anything new.  Disable the lot of them.
-                  #
-                  # Permanent, at least in this form.
-                  #
-                  # TODO: Fix things so we override the tests to use the
-                  # versions of Git that we're building.  That should probably
-                  # happen in Nixpkgs rather than here.
-                  removePassthruTests = prevAttrs: {
-                    passthru = prevAttrs.passthru // {
-                      tests = { };
-                    };
-                  };
-
                   # Nixpkgs builds Git from a release tarball, which ships a
                   # generated `configure`; that picks up curl-config via the
                   # `ac_cv_prog_CURL_CONFIG` configure flag Nixpkgs sets.  We
@@ -118,6 +102,30 @@
                   };
                 };
 
+                defaultLateAttrOverrides = builtins.attrValues {
+                  # Most passthru tests are either (a) just building the
+                  # package as we already do, or (b) built using Nixpkgs' base
+                  # Git package rather than the one we're creating, so aren't
+                  # testing anything new.  Only include the ones that are
+                  # changed compared to the underlying git package, since those
+                  # are the ones that are clearly different thanks to the
+                  # changes made here.
+                  #
+                  # Needs to be late so that anything else that changes the
+                  # tests will have already happened.
+                  #
+                  # Permanent, at least in this form.
+                  #
+                  # TODO: Fix things so we override the tests to use the
+                  # versions of Git that we're building.  That should probably
+                  # happen in Nixpkgs rather than here.
+                  removePassthruTests = prevAttrs: {
+                    passthru = prevAttrs.passthru // {
+                      tests = lib.filterAttrs (n: v: v != git.passthru.tests.${n} or null) prevAttrs.passthru.tests;
+                    };
+                  };
+                };
+
                 # Run the test suite: Nixpkgs leaves it off by default, but
                 # running it against the tracked branches is the point of this
                 # repository, so this stays here permanently.
@@ -130,6 +138,7 @@
                 (applyAttrOverrides attrOverrides)
                 (applyOverrides [ defaultOverride ])
                 (applyOverrides overrides)
+                (applyAttrOverrides defaultLateAttrOverrides)
               ];
 
             gitSourcePatchers =
