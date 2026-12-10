@@ -100,6 +100,22 @@
                       disable_test t7450-bad-git-dotfiles "submodule git dir nesting detection must work with parallel cloning"
                     '';
                   };
+
+                  # Remove the git-svn-version test: this will likely fail
+                  # because it's looking for the version string from the
+                  # underlying Git package, which we're not updating despite
+                  # building from a different version.
+                  #
+                  # Permanent, at least until/unless I find a way to override
+                  # the version in the package built here with the correct
+                  # version string; currently that requires either IFD or
+                  # changing the Git source update code to use (say)
+                  # nixpkgs-update rather than being flake inputs.
+                  removeGitSvnVersionCheck = prevAttrs: {
+                    passthru = prevAttrs.passthru // {
+                      tests = removeAttrs prevAttrs.passthru.tests [ "git-svn-version" ];
+                    };
+                  };
                 };
 
                 defaultLateAttrOverrides = builtins.attrValues {
