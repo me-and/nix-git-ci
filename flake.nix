@@ -35,8 +35,8 @@
       {
         legacyPackages =
           let
-            applyOverrides = nixpkgs.lib.foldl' (drv': override: drv'.override override);
-            applyAttrOverrides = nixpkgs.lib.foldl' (drv': override: drv'.overrideAttrs override);
+            applyOverrides = lib.foldl' (drv: override: drv.override override);
+            applyAttrOverrides = lib.foldl' (drv: override: drv.overrideAttrs override);
 
             patchGit =
               name: src:
