@@ -176,20 +176,20 @@
                 ;
             };
 
-            recurseForDerivations = s: s // { recurseForDerivations = true; };
-
-            patcherToGitPackages = patcher: recurseForDerivations (builtins.mapAttrs (n: patcher) basePackages);
+            patcherToGitPackages = patcher: lib.recurseIntoAttrs (builtins.mapAttrs (n: patcher) basePackages);
           in
           builtins.mapAttrs (n: patcherToGitPackages) gitSourcePatchers;
 
         packages = flake-utils.lib.flattenTree self.legacyPackages."${system}";
 
         checks = flake-utils.lib.flattenTree (
-          builtins.mapAttrs (n: v: {
-            package = v;
-            tests = v.passthru.tests;
-            recurseForDerivations = true;
-          }) self.packages."${system}"
+          builtins.mapAttrs (
+            n: v:
+            lib.recurseIntoAttrs {
+              package = v;
+              tests = v.passthru.tests;
+            }
+          ) self.packages."${system}"
         );
 
         formatter = pkgs.nixfmt-tree;
