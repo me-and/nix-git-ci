@@ -123,11 +123,13 @@
                 defaultOverride = {
                   doInstallCheck = true;
                 };
-
-                git' = applyAttrOverrides git (defaultAttrOverrides ++ attrOverrides);
-                git'' = applyOverrides git' ([ defaultOverride ] ++ overrides);
               in
-              git'';
+              lib.pipe git [
+                (lib.flip applyAttrOverrides defaultAttrOverrides)
+                (lib.flip applyAttrOverrides attrOverrides)
+                (lib.flip applyOverrides [ defaultOverride ])
+                (lib.flip applyOverrides overrides)
+              ];
 
             gitSourcePatchers =
               let
