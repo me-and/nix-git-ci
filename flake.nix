@@ -12,7 +12,7 @@
       flake = false;
     };
     gitMaint = {
-      url = "github:gitster/git?ref=maint-2.54";
+      url = "github:gitster/git?ref=maint-2.56";
       flake = false;
     };
   };
@@ -35,8 +35,9 @@
       {
         legacyPackages =
           let
-            applyOverrides = nixpkgs.lib.foldl' (drv': override: drv'.override override);
-            applyAttrOverrides = nixpkgs.lib.foldl' (drv': override: drv'.overrideAttrs override);
+            applyOverrides = overrides: pkg: lib.foldl' (drv: override: drv.override override) pkg overrides;
+            applyAttrOverrides =
+              overrides: pkg: lib.foldl' (drv: override: drv.overrideAttrs override) pkg overrides;
 
             patchGit =
               name: src:
@@ -56,22 +57,6 @@
                   # name.  Permanent: this is only meaningful for this
                   # repository's per-branch builds.
                   addName = prevAttrs: { pname = "${prevAttrs.pname}-${name}@${src.shortRev}"; };
-
-                  # The passthru tests are either (a) just building the package
-                  # as we already do, or (b) built using Nixpkgs' base Git
-                  # package rather than the one we're creating, so aren't
-                  # testing anything new.  Disable the lot of them.
-                  #
-                  # Permanent, at least in this form.
-                  #
-                  # TODO: Fix things so we override the tests to use the
-                  # versions of Git that we're building.  That should probably
-                  # happen in Nixpkgs rather than here.
-                  removePassthruTests = prevAttrs: {
-                    passthru = prevAttrs.passthru // {
-                      tests = { };
-                    };
-                  };
 
                   # Nixpkgs builds Git from a release tarball, which ships a
                   # generated `configure`; that picks up curl-config via the
@@ -115,19 +100,54 @@
                       disable_test t7450-bad-git-dotfiles "submodule git dir nesting detection must work with parallel cloning"
                     '';
                   };
+
+                  # Remove the git-svn-version test: this will likely fail
+                  # because it's looking for the version string from the
+                  # underlying Git package, which we're not updating despite
+                  # building from a different version.
+                  #
+                  # Permanent, at least until/unless I find a way to override
+                  # the version in the package built here with the correct
+                  # version string; currently that requires either IFD or
+                  # changing the Git source update code to use (say)
+                  # nixpkgs-update rather than being flake inputs.
+                  removeGitSvnVersionCheck = prevAttrs: {
+                    passthru = prevAttrs.passthru // {
+                      tests = removeAttrs prevAttrs.passthru.tests [ "git-svn-version" ];
+                    };
+                  };
                 };
 
-                # Run the test suite: Nixpkgs leaves it off by default, but
-                # running it against the tracked branches is the point of this
-                # repository, so this stays here permanently.
-                defaultOverride = {
-                  doInstallCheck = true;
+                defaultLateAttrOverrides = builtins.attrValues {
+                  # Most passthru tests are either (a) just building the
+                  # package as we already do, or (b) built using Nixpkgs' base
+                  # Git package rather than the one we're creating, so aren't
+                  # testing anything new.  Only include the ones that are
+                  # changed compared to the underlying git package, since those
+                  # are the ones that are clearly different thanks to the
+                  # changes made here.
+                  #
+                  # Needs to be late so that anything else that changes the
+                  # tests will have already happened.
+                  #
+                  # Permanent, at least in this form.
+                  #
+                  # TODO: Fix things so we override the tests to use the
+                  # versions of Git that we're building.  That should probably
+                  # happen in Nixpkgs rather than here.
+                  removePassthruTests = prevAttrs: {
+                    passthru = prevAttrs.passthru // {
+                      tests = lib.filterAttrs (n: v: v != git.passthru.tests.${n} or null) prevAttrs.passthru.tests;
+                    };
+                  };
                 };
-
-                git' = applyAttrOverrides git (defaultAttrOverrides ++ attrOverrides);
-                git'' = applyOverrides git' ([ defaultOverride ] ++ overrides);
               in
-              git'';
+              lib.pipe git [
+                (applyAttrOverrides defaultAttrOverrides)
+                (applyAttrOverrides attrOverrides)
+                (applyOverrides overrides)
+                (applyAttrOverrides defaultLateAttrOverrides)
+              ];
 
             gitSourcePatchers =
               let
@@ -145,11 +165,9 @@
                         in
                         pkgs.runCommand "maint-version" { } ''
                           src_dir=${lib.escapeShellArg finalAttrs.src}
-                          src_version="$("$src_dir"/GIT-VERSION-GEN "$src_dir" --format=@GIT_MAJOR_VERSION@.@GIT_MINOR_VERSION@)"
+                          src_version="$("$src_dir"/GIT-VERSION-GEN "$src_dir" --format=@GIT_MAJOR_VERSION@.@GIT_MINOR_VERSION@ | tee "$out")"
 
-                          if [[ "$src_version" = ${lib.escapeShellArg nixpkgsGitVersion} ]]; then
-                            touch "$out"
-                          else
+                          if [[ "$src_version" != ${lib.escapeShellArg nixpkgsGitVersion} ]]; then
                             echo "git maintenance version mismatch"
                             echo "nixpkgs has "${lib.escapeShellArg nixpkgsGitVersion}
                             echo "git maintenance branch has $src_version"
@@ -176,20 +194,20 @@
                 ;
             };
 
-            recurseForDerivations = s: s // { recurseForDerivations = true; };
-
-            patcherToGitPackages = patcher: recurseForDerivations (builtins.mapAttrs (n: patcher) basePackages);
+            patcherToGitPackages = patcher: lib.recurseIntoAttrs (builtins.mapAttrs (n: patcher) basePackages);
           in
           builtins.mapAttrs (n: patcherToGitPackages) gitSourcePatchers;
 
         packages = flake-utils.lib.flattenTree self.legacyPackages."${system}";
 
         checks = flake-utils.lib.flattenTree (
-          builtins.mapAttrs (n: v: {
-            package = v;
-            tests = v.passthru.tests;
-            recurseForDerivations = true;
-          }) self.packages."${system}"
+          builtins.mapAttrs (
+            n: v:
+            lib.recurseIntoAttrs {
+              package = v;
+              tests = lib.recurseIntoAttrs v.passthru.tests;
+            }
+          ) self.packages."${system}"
         );
 
         formatter = pkgs.nixfmt-tree;

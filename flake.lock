@@ -37,16 +37,16 @@
     "gitMaint": {
       "flake": false,
       "locked": {
-        "lastModified": 1792739884,
-        "narHash": "sha256-KuFNFZ0wK3e4coxovGYBpFazsDiqSm8VonAf3m6FIqw=",
+        "lastModified": 1792739894,
+        "narHash": "sha256-J+7W+SAlstit5DbZ+3xecg+7rn32ttP4luXv4E72GSU=",
         "owner": "gitster",
         "repo": "git",
-        "rev": "9291f4cfbfb53956ddd8a041acab08be2b2d62f4",
+        "rev": "03b41523c576f26ad34085378717a0c1b287470f",
         "type": "github"
       },
       "original": {
         "owner": "gitster",
-        "ref": "maint-2.54",
+        "ref": "maint-2.56",
         "repo": "git",
         "type": "github"
       }
