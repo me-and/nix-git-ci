@@ -187,7 +187,7 @@
             n: v:
             lib.recurseIntoAttrs {
               package = v;
-              tests = v.passthru.tests;
+              tests = lib.recurseIntoAttrs v.passthru.tests;
             }
           ) self.packages."${system}"
         );
