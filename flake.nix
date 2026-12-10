@@ -12,7 +12,7 @@
       flake = false;
     };
     gitMaint = {
-      url = "github:gitster/git?ref=maint-2.54";
+      url = "github:gitster/git?ref=maint-2.56";
       flake = false;
     };
   };
