@@ -54,11 +54,11 @@
     "gitNext": {
       "flake": false,
       "locked": {
-        "lastModified": 1797861937,
-        "narHash": "sha256-OHOnPRt64Y/64pJNpCGDlZCd5SlfZMyUbJeW6RaUOQg=",
+        "lastModified": 1798020575,
+        "narHash": "sha256-G8DUMg0FcmUGlLcsTzLj5l5leiu7YwyTOs2ML2GGMqc=",
         "owner": "gitster",
         "repo": "git",
-        "rev": "4bc28cfb24f1399d60b7b9ca8c15fca5075cbee6",
+        "rev": "09055262198a16b084a2f08b2350a3ef95092734",
         "type": "github"
       },
       "original": {
